@@ -1,0 +1,44 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function isAdmin() {
+      return signedIn() &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+    }
+
+    // Each user can read/write only their own profile. Nobody can make
+    // themselves admin from the app (create allows customer/provider only).
+    match /users/{uid} {
+      allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
+      allow create: if signedIn() && request.auth.uid == uid
+                    && request.resource.data.role in ['customer', 'provider'];
+      allow update: if signedIn() && request.auth.uid == uid
+                    && request.resource.data.role == resource.data.role;
+    }
+
+    // Customers see providers; only an admin can flip isVerified to true.
+    match /providerProfiles/{id} {
+      allow read: if signedIn();
+      allow create: if signedIn() && request.auth.uid == id && request.resource.data.isVerified == false;
+      allow update: if signedIn() && (
+        (request.auth.uid == id && request.resource.data.isVerified == resource.data.isVerified) || isAdmin());
+      allow delete: if isAdmin();
+    }
+
+    match /bookings/{id} {
+      allow create: if signedIn() && request.resource.data.customerId == request.auth.uid;
+      allow read, update: if signedIn() &&
+        (resource.data.customerId == request.auth.uid || resource.data.providerId == request.auth.uid);
+    }
+
+    match /emergencyRequests/{id} {
+      allow create: if signedIn() && request.resource.data.customerId == request.auth.uid;
+      allow read, update: if signedIn() &&
+        (resource.data.customerId == request.auth.uid
+         || request.auth.uid in resource.data.targetProviderIds);
+    }
+  }
+}
+
