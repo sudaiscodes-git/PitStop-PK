@@ -24,3 +24,11 @@ The original source contained a hardcoded AI API key. It has been removed from t
 - lib/app/ contains configuration, theme, and utilities.
 - lib/shared/ contains models and shared widgets.
 - firestore.rules contains the starting point for Firestore access rules.
+
+## App screenshots
+
+| Home | Bookings | SOS | AI assistant |
+| --- | --- | --- | --- |
+| ![Home](docs/screenshots/home.png) | ![Bookings](docs/screenshots/bookings.png) | ![SOS](docs/screenshots/sos.png) | ![AI](docs/screenshots/ai.png) |
+
+The SOS location label is hidden in the preview for privacy.
